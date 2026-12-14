@@ -1,0 +1,162 @@
+const express = require('express');
+const crypto = require('crypto');
+const axios = require('axios');
+
+const app = express();
+app.use(express.json());
+
+// Replace with your actual Reseller API credentials (e.g., SmileOne, Shop2TopUp, etc.)
+const TOPUP_API_BASE = 'https://api.your-topup-provider.com/v1';
+const API_KEY = process.env.TOPUP_API_KEY;
+const API_SECRET = process.env.TOPUP_API_SECRET;
+
+// Helper to generate API request signature
+function generateSignature(payload) {
+  return crypto
+    .createHmac('sha256', API_SECRET)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+}
+
+// Step 1: Validate Player ID & Fetch In-Game Nickname
+app.post('/api/validate-player', async (req, res) => {
+  const { gameCode, userId, serverId } = req.body;
+
+  try {
+    const response = await axios.post(
+      `${TOPUP_API_BASE}/player/validate`,
+      { game_code: gameCode, player_id: userId, server_id: serverId },
+      { headers: { Authorization: `Bearer ${API_KEY}` } }
+    );
+
+    if (response.data.valid) {
+      return res.json({ success: true, nickname: response.data.player_name });
+    }
+    return res.status(400).json({ success: false, message: 'Invalid Player ID or Server' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Validation service unavailable' });
+  }
+});
+
+// Step 2: Payment Gateway Webhook (Triggers Top-Up after payment succeeds)
+app.post('/api/webhook/payment-success', async (req, res) => {
+  const { transactionId, gameCode, packageSku, userId, serverId, status } = req.body;
+
+  // Always verify payment gateway signature here in production
+  if (status !== 'PAID') {
+    return res.status(200).send('Ignored');
+  }
+
+  // Use your database transactionId as an idempotency key to prevent duplicate orders
+  const orderPayload = {
+    reference_id: transactionId,
+    game_code: gameCode,
+    sku: packageSku,
+    player_id: userId,
+    server_id: serverId,
+  };
+
+  try {
+    const signature = generateSignature(orderPayload);
+    const topupResponse = await axios.post(
+      `${TOPUP_API_BASE}/orders/create`,
+      orderPayload,
+      {
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+          'X-Signature': signature,
+        },
+      }
+    );
+
+    // Update your database order status (e.g., COMPLETED or PENDING)
+    console.log('Top-up dispatched:', topupResponse.data);
+    res.status(200).json({ received: true });
+  } catch (error) {
+    console.error('Top-up failed, queue for retry:', error.message);
+    res.status(500).json({ error: 'Fulfillment error' });
+  }
+});
+
+app.listen(3000, () => console.log('Top-up server running on port 3000'));
+const express = require('express');
+const crypto = require('crypto');
+const axios = require('axios');
+
+const app = express();
+app.use(express.json());
+
+// Replace with your actual Reseller API credentials (e.g., SmileOne, Shop2TopUp, etc.)
+const TOPUP_API_BASE = 'https://api.your-topup-provider.com/v1';
+const API_KEY = process.env.TOPUP_API_KEY;
+const API_SECRET = process.env.TOPUP_API_SECRET;
+
+// Helper to generate API request signature
+function generateSignature(payload) {
+  return crypto
+    .createHmac('sha256', API_SECRET)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+}
+
+// Step 1: Validate Player ID & Fetch In-Game Nickname
+app.post('/api/validate-player', async (req, res) => {
+  const { gameCode, userId, serverId } = req.body;
+
+  try {
+    const response = await axios.post(
+      `${TOPUP_API_BASE}/player/validate`,
+      { game_code: gameCode, player_id: userId, server_id: serverId },
+      { headers: { Authorization: `Bearer ${API_KEY}` } }
+    );
+
+    if (response.data.valid) {
+      return res.json({ success: true, nickname: response.data.player_name });
+    }
+    return res.status(400).json({ success: false, message: 'Invalid Player ID or Server' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Validation service unavailable' });
+  }
+});
+
+// Step 2: Payment Gateway Webhook (Triggers Top-Up after payment succeeds)
+app.post('/api/webhook/payment-success', async (req, res) => {
+  const { transactionId, gameCode, packageSku, userId, serverId, status } = req.body;
+
+  // Always verify payment gateway signature here in production
+  if (status !== 'PAID') {
+    return res.status(200).send('Ignored');
+  }
+
+  // Use your database transactionId as an idempotency key to prevent duplicate orders
+  const orderPayload = {
+    reference_id: transactionId,
+    game_code: gameCode,
+    sku: packageSku,
+    player_id: userId,
+    server_id: serverId,
+  };
+
+  try {
+    const signature = generateSignature(orderPayload);
+    const topupResponse = await axios.post(
+      `${TOPUP_API_BASE}/orders/create`,
+      orderPayload,
+      {
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+          'X-Signature': signature,
+        },
+      }
+    );
+
+    // Update your database order status (e.g., COMPLETED or PENDING)
+    console.log('Top-up dispatched:', topupResponse.data);
+    res.status(200).json({ received: true });
+  } catch (error) {
+    console.error('Top-up failed, queue for retry:', error.message);
+    res.status(500).json({ error: 'Fulfillment error' });
+  }
+});
+
+app.listen(3000, () => console.log('Top-up server running on port 3000'));
