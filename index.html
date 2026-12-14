@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I love you ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            min-height: 100vh;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .heart {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            background: #e62898;
+            transform: rotate(-45deg);
+            animation: beat 1s ease-in-out infinite;
+            box-shadow: 0 0 30px #e62898;
+        }
+        .heart::before,
+        .heart::after {
+            content: '';
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background: #e62898;
+            border-radius: 50%;
+            box-shadow: 0 0 30px #e62898;
+        }
+        .heart::before {
+            top: -60px;
+            left: 0;
+        }
+        .heart::after {
+            left: 60px;
+            top: 0;
+        }
+        .text {
+            margin-top: 50px;
+            font-size: 42px;
+            font-family: 'Arial', sans-serif;
+            color: #fff;
+            text-shadow: 0 0 10px #e63946, 0 0 20px #e63946;
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes beat {
+            0% { transform: rotate(-45deg) scale(1); }
+            50% { transform: rotate(-45deg) scale(1.2); }
+            100% { transform: rotate(-45deg) scale(1); }
+        }
+        @keyframes glow {
+            from { opacity: 0.8; }
+            to { opacity: 1; text-shadow: 0 0 15px #e63946, 0 0 30px #ff6b6b, 0 0 40px #ff6b6b; }
+        }
+        /* Floating small hearts background */
+        .floating-heart {
+            position: absolute;
+            color: #ff6b6b;
+            font-size: 20px;
+            animation: float 6s ease-in-out infinite;
+            opacity: 0.6;
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="heart"></div>
+    <h1 class="text">I ❤️ LOVE YOU</h1>
+
+    <script>
+        // Create floating hearts in background
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('floating-heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = (Math.random() * 4 + 4) + 's';
+            heart.style.fontSize = (Math.random() * 15 + 10) + 'px';
+            document.body.appendChild(heart);
+            
+            setTimeout(() => heart.remove(), 10000);
+        }
+        setInterval(createHeart, 500);
+    </script>
+</body>
+</html>
+
